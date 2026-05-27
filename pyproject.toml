@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling", "hatch-requirements-txt"]
+build-backend = "hatchling.build"
+
+[project]
+name = "synclight"
+dynamic = ["dependencies"]
+description = "SyncLight: Single-Edit Multi-View Relighting"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "David Serrano-Lozano", email = "davidserrano@cvc.uab.cat" },
+    { name = "Anand Bhattad" },
+    { name = "Luis Herranz" },
+    { name = "Jean-François Lalonde" },
+    { name = "Javier Vazquez-Corral" },
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+]
+version = "0.1"
+
+[project.urls]
+Homepage = "https://github.com/CVC-Color/synclight"
+Repository = "https://github.com/CVC-Color/synclight"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.metadata.hooks.requirements_txt]
+files = ["requirements.txt"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/synclight"]
