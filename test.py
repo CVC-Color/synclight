@@ -7,6 +7,7 @@ import torch
 from PIL import Image
 
 from src.synclight.inference import evaluate, get_model
+from src.synclight.lightmap_io import load_lightmap as read_lightmap
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -34,16 +35,16 @@ def load_images(image_paths: list[str]) -> list[Image.Image]:
 
 
 def load_lightmap(lightmap_path: str) -> np.ndarray:
-    """Load lightmap from numpy file.
+    """Load a lightmap from a .npy file or a 16-bit .png (the format of the dataset).
     
     Args:
-        lightmap_path: Path to numpy file containing 4-channel lightmap
+        lightmap_path: Path to a 4-channel lightmap (.npy or .png)
         
     Returns:
         Numpy array with shape (H, W, 4)
     """
     try:
-        lightmap = np.load(lightmap_path)
+        lightmap = read_lightmap(lightmap_path)
         
         # Validate shape
         if lightmap.ndim != 3 or lightmap.shape[2] != 4:
@@ -98,13 +99,13 @@ def main():
         "--lightmap_path",
         type=str,
         required=True,
-        help="Path to 4-channel numpy lightmap file (.npy)",
+        help="Path to 4-channel lightmap (.npy, or 16-bit .png as in input_images/ and the dataset)",
     )
     parser.add_argument(
         "--model_weights",
         type=str,
-        required=True,
-        help="Path to model weights directory (local path or HuggingFace Hub model name)",
+        default="davidserra9/synclight",
+        help="Local weights directory or Hugging Face Hub model name (default: davidserra9/synclight)",
     )
     parser.add_argument(
         "--output_dir",

@@ -11,9 +11,10 @@ from skimage.color import lab2rgb
 from typing import Optional, List
 
 from src.synclight.inference import evaluate, get_model
+from src.synclight.lightmap_io import load_lightmap as read_lightmap
 
 # Configuration — set via env vars or CLI flags (see __main__ block)
-MODEL_WEIGHTS_PATH = os.environ.get("SYNCLIGHT_MODEL_WEIGHTS", "")
+MODEL_WEIGHTS_PATH = os.environ.get("SYNCLIGHT_MODEL_WEIGHTS", "davidserra9/synclight")
 DEVICE = os.environ.get("SYNCLIGHT_DEVICE", "cuda")
 TORCH_DTYPE = torch.bfloat16
 
@@ -458,16 +459,25 @@ def reset_all():
     )
 
 
+def find_example_lightmap(example_num: int) -> Optional[str]:
+    """Path of the lightmap of an example (.npy or 16-bit .png), or None"""
+    for suffix in ("_1.npy", ".npy", "_1.png", ".png"):
+        path = f"input_images/example_{example_num}_0_lightmap{suffix}"
+        if os.path.exists(path):
+            return path
+    return None
+
+
 def load_npy_lightmap(lightmap_file) -> tuple[Image.Image, str]:
-    """Load a pre-existing lightmap from NPY file"""
+    """Load a pre-existing lightmap from a .npy or 16-bit .png file"""
     global lightmap_data, click_positions, source_images
     
     if lightmap_file is None:
         return None, "Error: No lightmap file provided"
     
     try:
-        # Load the NPY file
-        loaded_lightmap = np.load(lightmap_file.name).astype(np.float32)
+        # Load the lightmap (.npy or 16-bit .png)
+        loaded_lightmap = read_lightmap(lightmap_file.name)
         
         # Validate lightmap format (should be 4-channel)
         if loaded_lightmap.ndim != 3 or loaded_lightmap.shape[2] != 4:
@@ -575,19 +585,12 @@ def load_example_lightmap(example_num: int) -> tuple[Image.Image, str]:
     global lightmap_data, click_positions
     
     try:
-        # Try to load the first lightmap for this example
-        lightmap_path = f"input_images/example_{example_num}_0_lightmap_1.npy"
-        
-        # If that doesn't exist, try without the _1 suffix
-        import os
-        if not os.path.exists(lightmap_path):
-            lightmap_path = f"input_images/example_{example_num}_0_lightmap.npy"
-        
-        if not os.path.exists(lightmap_path):
+        lightmap_path = find_example_lightmap(example_num)
+        if lightmap_path is None:
             return None, f"Error: Lightmap not found for example {example_num}"
         
         # Load the lightmap
-        loaded_lightmap = np.load(lightmap_path).astype(np.float32)
+        loaded_lightmap = read_lightmap(lightmap_path)
         
         if loaded_lightmap.ndim != 3 or loaded_lightmap.shape[2] != 4:
             return None, f"Error: Lightmap must be 4-channel, got shape {loaded_lightmap.shape}"
@@ -655,16 +658,14 @@ def load_example_images(example_num: int) -> tuple[Image.Image, Image.Image, str
         current_image_idx = 0
         
         # Load the lightmap
-        lightmap_path = f"input_images/example_{example_num}_0_lightmap_1.npy"
-        if not os.path.exists(lightmap_path):
-            lightmap_path = f"input_images/example_{example_num}_0_lightmap.npy"
+        lightmap_path = find_example_lightmap(example_num)
         
-        if not os.path.exists(lightmap_path):
+        if lightmap_path is None:
             pseudo_lightmap = Image.new("RGB", (256, 256), color=(128, 128, 128))
             lightmap_status = f"Error: Lightmap not found"
         else:
             # Load the lightmap
-            loaded_lightmap = np.load(lightmap_path).astype(np.float32)
+            loaded_lightmap = read_lightmap(lightmap_path)
             
             if loaded_lightmap.ndim != 3 or loaded_lightmap.shape[2] != 4:
                 pseudo_lightmap = Image.new("RGB", (256, 256), color=(128, 128, 128))
@@ -770,8 +771,8 @@ with gr.Blocks(title="SyncLight", theme=gr.themes.Soft()) as demo:
             gr.Markdown("### Upload Pre-made Lightmap")
             
             lightmap_input = gr.File(
-                label="Upload Lightmap (.npy)",
-                file_types=[".npy"]
+                label="Upload Lightmap (.npy or .png)",
+                file_types=[".npy", ".png"]
             )
             
             load_lightmap_btn = gr.Button("Load Lightmap", variant="primary")
@@ -917,7 +918,7 @@ with gr.Blocks(title="SyncLight", theme=gr.themes.Soft()) as demo:
     
     ### Step 2: Load Pre-made Lightmap
     1. Prepare a 4-channel lightmap .npy file using lightmap_creator.py
-    2. Click "Upload Lightmap (.npy)"
+    2. Click "Upload Lightmap (.npy or .png)"
     3. Click "Load Lightmap" to load it
     4. The lightmap visualization displays (colored circles = on lights, black = off lights)
     
@@ -935,8 +936,8 @@ with gr.Blocks(title="SyncLight", theme=gr.themes.Soft()) as demo:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="SyncLight Gradio demo")
-    parser.add_argument("--model_weights", type=str, required=True,
-                        help="Path to model weights directory (local or HuggingFace Hub)")
+    parser.add_argument("--model_weights", type=str, default=MODEL_WEIGHTS_PATH,
+                        help="Local weights directory or Hugging Face Hub model name (default: davidserra9/synclight)")
     parser.add_argument("--device", type=str, default="cuda", choices=["cuda", "cpu"])
     parser.add_argument("--port", type=int, default=7860)
     parser.add_argument("--share", action="store_true")

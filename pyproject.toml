@@ -25,6 +25,18 @@ classifiers = [
 ]
 version = "0.1"
 
+[project.optional-dependencies]
+# Generating training pairs from the dataset's base files (dataset/generate_pairs.py)
+dataset = [
+    "numpy>=1.24.0",
+    "opencv-python>=4.9.0.80",
+    "Pillow>=10.0.0",
+    "pyyaml>=6.0",
+    "scipy>=1.12.0",
+    "OpenEXR>=3.3",
+    "rawpy>=0.19",
+]
+
 [project.urls]
 Homepage = "https://github.com/CVC-Color/synclight"
 Repository = "https://github.com/CVC-Color/synclight"

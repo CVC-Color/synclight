@@ -1,0 +1,39 @@
+# Infinigen: settings equivalent to the released training pairs (png_simple/).
+source: infinigen
+output_subdir: png_simple
+seed: 0
+
+pairs:
+  per_light: 5            # random-combination samples per editable light, per reference camera
+  max_per_scene: 5000     # the original Infinigen pairs were capped at 5000 per scene
+  reverse: true
+  target_views: all
+
+solo_sweep:               # each visible light alone over the ambient light: 8 hues + 5 colour temperatures
+  enabled: true
+  n_temperatures: 5
+  reverse_first: 3
+
+lights:
+  p_ambient_on: 0.8
+  p_visible_on: 0.6
+  on_intensity: [0.4, 1.0]
+
+edits:                    # 70% switch on/off, 30% intensity change, no colour edits
+  toggle: 0.7
+  intensity: 0.3
+  color: 0.0
+
+colors:                   # one colour shared by every light: 70% white, 18% colour temperature, 12% saturated hue
+  scene: {white: 0.7, temperature: 0.18, vivid: 0.12}
+  temperatures: [2700, 3000, 3500, 4000, 5000, 5500, 6500, 7500]
+  vivid: {mode: jitter}
+
+tonemap:
+  operator: reinhard
+  exposure: 1.0
+  gamma: 2.2
+
+output:
+  max_side: null          # renders are already 1280x720
+  lightmap_threshold: 0.098

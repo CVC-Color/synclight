@@ -224,3 +224,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Dataset downloads and generated pairs (see dataset/README.md)
+data/

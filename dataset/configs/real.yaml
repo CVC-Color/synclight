@@ -1,0 +1,45 @@
+# Real captures: settings equivalent to the released training pairs (png_blended/).
+source: real
+output_subdir: png_blended
+seed: 0
+
+pairs:
+  per_light: 10           # twice as many random samples per light as Infinigen (fewer, richer scenes)
+  max_per_scene: null
+  reverse: true
+  target_views: all
+
+solo_sweep:
+  enabled: true
+  n_temperatures: 5
+  reverse_first: 3
+
+lights:
+  p_ambient_on: 0.8
+  p_visible_on: 0.6
+  on_intensity: [0.4, 1.0]
+
+edits:                    # 55% on/off, 25% intensity, 20% colour change
+  toggle: 0.55
+  intensity: 0.25
+  color: 0.20
+
+colors:
+  # Scene colour: 70% white, 30% colour temperature (the original drew neutral and warm
+  # temperatures from two lists; they are merged into one list here).
+  scene: {white: 0.7, temperature: 0.3, vivid: 0.0}
+  # New colour of colour edits: 70% temperature, 30% one of the 8 named hues.
+  edit: {white: 0.0, temperature: 0.7, vivid: 0.3}
+  temperatures: [2700, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500]
+  vivid: {mode: named}
+
+tonemap:                  # RAW captures are linear and well exposed: scale, clip, gamma
+  operator: clip
+  exposure: 1.0           # the released real pairs used 1.0 (verified bit-exact)
+  gamma: 2.2
+
+output:
+  max_side: 1280          # images are written with the longest side at 1280
+  resize_inputs: false    # true: downscale the RAWs before mixing: ~6x faster; mean difference <1 grey level,
+                          #   up to ~40 at small, very bright spots (resizing happens before tone mapping instead of after)
+  lightmap_threshold: 0.0085
